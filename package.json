@@ -1,0 +1,17 @@
+{
+  "name": "feedback-intake-service",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev:server": "npm --workspace @feedback-intake-service/server run start:dev",
+    "test": "npm --workspace @feedback-intake-service/server run test",
+    "build": "npm --workspace @feedback-intake-service/server run build"
+  },
+  "devDependencies": {
+    "typescript": "~5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
