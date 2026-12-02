@@ -5,6 +5,7 @@
   "workspaces": ["packages/*"],
   "scripts": {
     "dev:server": "npm --workspace @feedback-intake-service/server run start:dev",
+    "dev:web": "npm --workspace @feedback-intake-service/web run dev",
     "test": "npm --workspace @feedback-intake-service/server run test",
     "build": "npm --workspace @feedback-intake-service/server run build"
   },
@@ -12,6 +13,6 @@
     "typescript": "~5.3.3"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.12.0"
   }
 }

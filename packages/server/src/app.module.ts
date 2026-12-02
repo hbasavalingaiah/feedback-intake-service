@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
+import { FeedbackModule } from './feedback/feedback.module.js';
 
 @Module({
-  imports: [],
-  controllers: [],
-  providers: [],
+  imports: [FeedbackModule],
 })
 export class AppModule {}

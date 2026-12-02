@@ -6,6 +6,9 @@ dist/
 build/
 *.tsbuildinfo
 
+# CDK synth output (generated CloudFormation templates)
+cdk.out/
+
 # Environment variables
 .env
 .env.local

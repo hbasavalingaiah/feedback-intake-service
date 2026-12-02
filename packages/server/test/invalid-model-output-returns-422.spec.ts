@@ -1,92 +1,88 @@
-
 /**
- * Scenario: Invalid AI output is rejected and not persisted.
+ * Scenario: AI Model output that does not satisfy the contract
  *
- * Given the AI extractor returns an invalid payload on every attempt
- * When a client submits feedback to POST /api/feedback
- * Then the service responds with HTTP 422 and a machine-readable error
- * And the extractor is called exactly twice
- * And no feedback record is persisted
- * And a subsequent GET /api/feedback returns an empty list
+ *   Given the AI extractor returns a payload that fails Zod validation on every attempt
+ *   When  a client POSTs feedback text to /api/feedback
+ *   Then  the service responds 422 with a machine-readable error
+ *   And   no record is persisted
+ *   And   a subsequent GET /api/feedback returns an empty list
  *
+ * Written test-first (red) in commit 6b56e01, before the implementation.
  */
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import 'reflect-metadata';
+import { InvalidAiOutputErrorSchema } from '@feedback-intake-service/contracts';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { AppModule } from '../src/app.module';
-import type { AiExtractor } from '../src/ai/extractor.interface';
-import { InMemoryFeedbackStore } from '../src/store/feedback.store';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AI_EXTRACTOR, type AiExtractor } from '../src/ai/extractor.interface.js';
+import { AppModule } from '../src/app.module.js';
+import {
+  FEEDBACK_STORE,
+  InMemoryFeedbackStore,
+} from '../src/store/feedback.store.js';
 
-class InvalidExtractor implements AiExtractor {
+class AlwaysInvalidExtractor implements AiExtractor {
   public callCount = 0;
 
   async extract(): Promise<unknown> {
     this.callCount += 1;
-
     return {
-      category: 'invalid',
-      sentiment: 'happy',
-      // severity intentionally missing
+      isFeedback: true,
+      category: 'definitely-not-valid',
+      sentiment: 'elated',
+      // severity missing on purpose
       summary: '',
       suggestedAction: 42,
-      unexpected: 'should not be here',
+      stray: 'should not be here',
     };
   }
 }
 
-describe('invalid model output returns 422', () => {
+describe('Scenario: AI Model output that does not satisfy the contract', () => {
   let app: INestApplication;
-  let extractor: InvalidExtractor;
-  let store: InMemoryFeedbackStore;
+  const extractor = new AlwaysInvalidExtractor();
+  const store = new InMemoryFeedbackStore();
 
   beforeAll(async () => {
-    extractor = new InvalidExtractor();
-    store = new InMemoryFeedbackStore();
+    // Dummy key so the real factory never fails; the extractor is overridden.
+    process.env.OPENAI_API_KEY ??= 'test-key-not-used';
 
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider('AI_EXTRACTOR')
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AI_EXTRACTOR)
       .useValue(extractor)
-      .overrideProvider('FEEDBACK_STORE')
+      .overrideProvider(FEEDBACK_STORE)
       .useValue(store)
       .compile();
 
-    app = module.createNestApplication();
+    app = moduleRef.createNestApplication({ logger: false });
     await app.init();
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
-  it('should return 422 and not persist feedback when AI output remains invalid after retries', async () => {
-    // When: a client submits feedback.
+  it('responds 422 with a machine-readable error, persists nothing, and GET /api/feedback returns an empty list', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/feedback')
-      .send({ text: 'The download button does not work on Safari.' });
+      .send({ text: 'The export button does nothing on Safari.' });
 
-    // Then: the service rejects the invalid AI output.
+    // Then the service responds 422 with a machine-readable error
     expect(res.status).toBe(422);
-    expect(res.body).toEqual(
-      expect.objectContaining({
-        error: 'invalid_ai_output',
-        issues: expect.any(Array),
-      }),
-    );
-    expect(res.body.issues.length).toBeGreaterThan(0);
+    const body = InvalidAiOutputErrorSchema.parse(res.body);
+    expect(body.error).toBe('invalid_ai_output');
+    expect(body.issues.length).toBeGreaterThan(0);
 
-    // And: extraction is attempted twice, with no third attempt.
+    // One retry, no third attempt
     expect(extractor.callCount).toBe(2);
 
-    // And: invalid output is not persisted.
+    // And no record is persisted
     expect(store.list()).toHaveLength(0);
 
-    // And: a subsequent GET returns an empty list.
-    const feedbackList = await request(app.getHttpServer()).get('/api/feedback');
-
-    expect(feedbackList.status).toBe(200);
-    expect(feedbackList.body).toEqual([]);
+    // And a subsequent GET /api/feedback returns an empty list
+    const listRes = await request(app.getHttpServer()).get('/api/feedback');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body).toEqual([]);
   });
 });

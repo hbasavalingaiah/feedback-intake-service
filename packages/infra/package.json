@@ -1,0 +1,19 @@
+{
+  "name": "@feedback-intake-service/infra",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AWS CDK stack for the Feedback Intake Service. Synthesised only, never deployed.",
+  "scripts": {
+    "synth": "cdk synth --no-notices",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1149.0",
+    "tsx": "^4.23.15"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1"
+  }
+}
