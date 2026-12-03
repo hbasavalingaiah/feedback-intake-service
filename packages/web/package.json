@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "build:contracts": "npm --workspace @feedback-intake-service/contracts run build",
+    "predev": "npm run build:contracts",
     "dev": "vite",
+    "prebuild": "npm run build:contracts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

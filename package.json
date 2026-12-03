@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "workspaces": ["packages/*"],
   "scripts": {
+    "postinstall": "npm --workspace @feedback-intake-service/contracts run build",
     "dev:server": "npm --workspace @feedback-intake-service/server run start:dev",
     "dev:web": "npm --workspace @feedback-intake-service/web run dev",
     "test": "npm --workspace @feedback-intake-service/server run test",
